@@ -1,0 +1,9 @@
+-- vim.pack.add({
+--   { src = "https://github.com/folke/tokyonight.nvim" },
+-- })
+--
+-- require("tokyonight").setup({
+--   style = "storm", -- storm, night, moon, day
+-- })
+--
+-- vim.cmd.colorscheme("tokyonight")
