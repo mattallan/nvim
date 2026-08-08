@@ -23,17 +23,27 @@ require("neo-tree").setup({
         require("neo-tree.command").execute({ action = "close" })
       end,
     },
+    {
+      event = "neo_tree_buffer_enter",
+      handler = function()
+        if vim.b.neo_tree_help_shown then return end
+        vim.b.neo_tree_help_shown = true
+        vim.schedule(function()
+          require("neo-tree.command").execute({ action = "show_help" })
+        end)
+      end,
+    },
   },
 
   window = {
     position = "float",
-    width = 40,
+    width = 60,
     mappings = {
       ["<space>"] = "none",
     },
     popup = {
       size = {
-        width = 40,
+        width = 60,
         height = "80%",
       },
       position = "50%",

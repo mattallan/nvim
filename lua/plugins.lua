@@ -1,11 +1,21 @@
-require 'plugins.lsp'
-require 'plugins.neotree'
-require 'plugins.statusline'
-require 'plugins.telescope'
-require 'plugins.treesitter'
-require 'plugins.which-key'
-require 'plugins.persistence'
+require("plugins.blink-cmp")
+require("plugins.lsp")
+require("plugins.neotree")
+require("plugins.statusline")
+require("plugins.telescope")
+require("plugins.treesitter")
+require("plugins.which-key")
+-- require 'plugins.persistence'  -- disabled for now (session auto-restore not behaving as wanted)
+require("plugins.gitsigns")
+require("plugins.mini-pairs")
+require("plugins.tiny-inline-diagnostic")
+require("plugins.conform")
+require("plugins.comment")
+require("plugins.flash")
+require("plugins.trouble")
+require("plugins.todo-comments")
+require("plugins.noice")
+require("plugins.indent-blankline")
 
 -- Themes
-require 'themes.catppuccin'
-
+require("themes.tokyonight")

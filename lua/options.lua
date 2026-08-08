@@ -48,3 +48,5 @@ vim.opt.inccommand = 'split'
 vim.opt.cursorline = true
 vim.opt.hlsearch = true
 
+vim.opt.scrolloff = 999
+

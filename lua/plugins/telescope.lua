@@ -3,8 +3,37 @@ vim.pack.add({
   { src = "https://github.com/nvim-telescope/telescope.nvim" },
 })
 
+-- Globs excluded from rg-based pickers. rg never descends into these (real speedup),
+-- unlike file_ignore_patterns which only filters results after the walk.
+local rg_excludes = {
+    "--glob", "!**/.claude/worktrees/**",
+    "--glob", "!**/.git/**",
+}
+
 require("telescope").setup({
+    defaults = {
+        -- live_grep / grep_string command
+        vimgrep_arguments = vim.list_extend({
+            "rg",
+            "--color=never",
+            "--no-heading",
+            "--with-filename",
+            "--line-number",
+            "--column",
+            "--smart-case",
+        }, rg_excludes),
+        -- belt-and-suspenders: also drop these from any picker's results
+        file_ignore_patterns = {
+            "%.claude/worktrees/",
+            "%.git/",
+        },
+    },
     pickers = {
+        find_files = {
+            find_command = vim.list_extend({
+                "rg", "--files", "--color", "never", "--hidden",
+            }, rg_excludes),
+        },
         buffers = {
             mappings = {
                 i = {

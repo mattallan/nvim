@@ -4,6 +4,7 @@ vim.pack.add({
   { src = "https://github.com/mason-org/mason-lspconfig.nvim" },
   { src = "https://github.com/WhoIsSethDaniel/mason-tool-installer.nvim" },
   { src = "https://github.com/j-hui/fidget.nvim" },
+  { src = "https://github.com/b0o/SchemaStore.nvim" },
 })
 
 require("mason").setup({})
@@ -21,10 +22,7 @@ vim.diagnostic.config({
       [vim.diagnostic.severity.HINT]  = "󰌶 ",
     },
   },
-  virtual_text = {
-    source = "if_many",
-    spacing = 2,
-  },
+  virtual_text = false,
 })
 
 vim.api.nvim_create_autocmd("LspAttach", {
@@ -126,8 +124,120 @@ vim.lsp.config("lua_ls", {
 })
 
 vim.lsp.config("intelephense", {
-  filetypes = { "php" },
+  filetypes = { "php", "blade" },
+  settings = {
+    intelephense = {
+      environment = {
+        phpVersion = "8.3",
+      },
+      files = {
+        maxSize = 5000000,
+        -- Replaces intelephense's default exclude list, so the defaults are
+        -- repeated here. Extra entries (.claude, storage) stop it indexing
+        -- stray nested git worktrees and Laravel runtime junk — without these
+        -- it tries to index ~145k duplicate PHP files and freezes on open.
+        exclude = {
+          "**/.git/**",
+          "**/.svn/**",
+          "**/.hg/**",
+          "**/CVS/**",
+          "**/.DS_Store/**",
+          "**/node_modules/**",
+          "**/bower_components/**",
+          "**/vendor/**/{Tests,tests}/**",
+          "**/.history/**",
+          "**/vendor/**/vendor/**",
+          "**/.claude/**",
+          "**/storage/framework/**",
+          "**/storage/logs/**",
+        },
+      },
+    },
+  },
+  init_options = {
+    licenceKey = vim.env.INTELEPHENSE_LICENCE_KEY,
+  },
 })
+
+-- Locates the Tailwind v4 entry stylesheet (the one with `@import "tailwindcss"`).
+--
+-- nvim-lspconfig does this in its own tailwindcss `before_init` via an unbounded,
+-- synchronous `vim.fs.find` over the entire git root, with no exclusions. In
+-- tc-portal (~380k files) that walk blocks the UI for ~15s on the first buffer
+-- opened. rg does the same lookup in ~60ms, so do it ourselves — upstream's
+-- `before_init` is replaced by ours below, since vim.lsp.config merges with
+-- `tbl_deep_extend('force', ...)` and function values overwrite.
+local function tailwind_entry_css(root)
+  if not root or vim.fn.executable("rg") == 0 then
+    return nil
+  end
+
+  local result = vim.system({
+    "rg", "--files-with-matches", "--max-count", "1",
+    "--glob", "*.css", "--glob", "*.scss", "--glob", "*.pcss",
+    [[@import ['"]tailwindcss]],
+    root,
+  }, { text = true }):wait(5000)
+
+  local first = vim.split(result.stdout or "", "\n", { trimempty = true })[1]
+  return first ~= "" and first or nil
+end
+
+vim.lsp.config("tailwindcss", {
+  -- Replaces lspconfig's before_init. Mirrors its editor.tabSize setup, but
+  -- resolves experimental.configFile with the fast lookup above.
+  before_init = function(_, config)
+    config.settings = config.settings or {}
+    config.settings.editor = config.settings.editor or {}
+    config.settings.editor.tabSize = config.settings.editor.tabSize
+      or vim.lsp.util.get_effective_tabstop()
+
+    local tw = config.settings.tailwindCSS or {}
+    tw.experimental = tw.experimental or {}
+    tw.experimental.configFile = tw.experimental.configFile or tailwind_entry_css(config.root_dir)
+    config.settings.tailwindCSS = tw
+  end,
+  filetypes = {
+    "html", "css", "scss", "sass", "less",
+    "javascript", "javascriptreact", "typescript", "typescriptreact",
+    "vue", "svelte", "astro",
+    "blade", "php",
+  },
+  settings = {
+    tailwindCSS = {
+      classAttributes = { "class", "className", "class:list", "classList", "ngClass" },
+      includeLanguages = {
+        blade = "html",
+        php = "html",
+      },
+      -- Replaces the server's default exclude list; keep its defaults and add
+      -- .claude (stray nested worktrees), vendor and storage so it doesn't
+      -- crawl the whole tree looking for class sources.
+      files = {
+        exclude = {
+          "**/.git/**",
+          "**/node_modules/**",
+          "**/.hg/**",
+          "**/.svn/**",
+          "**/.claude/**",
+          "**/vendor/**",
+          "**/storage/**",
+        },
+      },
+    },
+  },
+})
+
+vim.lsp.config("jsonls", {
+  settings = {
+    json = {
+      schemas = require("schemastore").json.schemas(),
+      validate = { enable = true },
+    },
+  },
+})
+
+vim.lsp.config("bashls", {})
 
 vim.lsp.config("vtsls", {
   filetypes = ts_filetypes,
@@ -147,6 +257,8 @@ vim.lsp.config("vue_ls", {})
 require("mason-tool-installer").setup({
   ensure_installed = {
     "stylua",
+    "prettier",
+    "pint",
   },
 })
 
@@ -156,6 +268,9 @@ require("mason-lspconfig").setup({
     "intelephense",
     "vtsls",
     "vue_ls",
+    "tailwindcss",
+    "jsonls",
+    "bashls",
   },
   automatic_enable = true,
 })
