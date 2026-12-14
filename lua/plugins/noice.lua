@@ -11,6 +11,10 @@ require('notify').setup({
 })
 
 require('noice').setup({
+  -- Classic bottom-row cmdline instead of the centred popup.
+  cmdline = {
+    view = 'cmdline',
+  },
   lsp = {
     override = {
       ['vim.lsp.util.convert_input_to_markdown_lines'] = true,
@@ -19,7 +23,6 @@ require('noice').setup({
   },
   presets = {
     bottom_search = true,
-    command_palette = true,
     long_message_to_split = true,
     lsp_doc_border = true,
   },

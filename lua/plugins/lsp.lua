@@ -41,6 +41,13 @@ vim.api.nvim_create_autocmd("LspAttach", {
     map("gri", tb.lsp_implementations, "[G]oto [I]mplementation")
     map("grd", tb.lsp_definitions, "[G]oto [D]efinition")
     map("grD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+
+    -- Muscle-memory aliases. Without these, `gd` falls back to Vim's built-in
+    -- "local declaration" search, which never leaves the current file.
+    map("gd", tb.lsp_definitions, "[G]oto [D]efinition")
+    map("gD", vim.lsp.buf.declaration, "[G]oto [D]eclaration")
+    map("gI", tb.lsp_implementations, "[G]oto [I]mplementation")
+    map("gy", tb.lsp_type_definitions, "[G]oto T[y]pe Definition")
     map("grt", tb.lsp_type_definitions, "[G]oto [T]ype Definition")
     map("gO", tb.lsp_document_symbols, "Document Symbols")
     map("gW", tb.lsp_dynamic_workspace_symbols, "Workspace Symbols")
@@ -128,7 +135,7 @@ vim.lsp.config("intelephense", {
   settings = {
     intelephense = {
       environment = {
-        phpVersion = "8.3",
+        phpVersion = "8.4",
       },
       files = {
         maxSize = 5000000,

@@ -5,7 +5,14 @@ vim.pack.add({
   "https://github.com/nvim-tree/nvim-web-devicons",
 })
 
-vim.keymap.set("n", "<leader>e", "<cmd>Neotree float filesystem reveal toggle<CR>", {
+-- From a Telescope prompt, close the picker first: otherwise its BufLeave handler closes
+-- windows while the float is taking focus, and Neovim raises E1312.
+vim.keymap.set("n", "<leader>e", function()
+  if vim.bo.filetype == "TelescopePrompt" then
+    require("telescope.actions").close(vim.api.nvim_get_current_buf())
+  end
+  vim.cmd("Neotree float filesystem reveal toggle")
+end, {
   desc = "Explorer",
 })
 
@@ -130,6 +137,33 @@ require("neo-tree").setup({
     follow_current_file = {
       enabled = true,
     },
+
+    -- Search (/ and f) skips the heavy dirs: with gitignored files shown, it otherwise walks
+    -- all of tc-portal's vendor, node_modules and worktrees and takes many seconds. Browsing still shows them.
+    find_args = function(cmd, _, _, args)
+      local skipped = { ".git", "node_modules", "vendor", "worktrees" }
+      if cmd == "fd" or cmd == "fdfind" then
+        for _, dir in ipairs(skipped) do
+          table.insert(args, "--exclude")
+          table.insert(args, dir)
+        end
+        return args
+      end
+      if cmd ~= "find" then
+        return args
+      end
+
+      -- find takes the path first, so the prune goes straight after it.
+      local prune = { "(" }
+      for i, dir in ipairs(skipped) do
+        if i > 1 then
+          table.insert(prune, "-o")
+        end
+        vim.list_extend(prune, { "-name", dir })
+      end
+      vim.list_extend(prune, { ")", "-prune", "-o" })
+      return vim.list_extend({ args[1] }, vim.list_extend(prune, vim.list_slice(args, 2)))
+    end,
 
     use_libuv_file_watcher = true,
     hijack_netrw_behavior = "open_default",

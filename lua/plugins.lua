@@ -16,6 +16,9 @@ require("plugins.trouble")
 require("plugins.todo-comments")
 require("plugins.noice")
 require("plugins.indent-blankline")
+require("plugins.snacks")
+require("plugins.herdr-nvim")
 
 -- Themes
-require("themes.tokyonight")
+-- require("themes.tokyonight")
+require("themes.solarized-osaka")
